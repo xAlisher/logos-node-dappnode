@@ -1,5 +1,6 @@
 #!/bin/sh
-# Prints the genesis (genesis_time_unix_ms) of the chain the installed
+# Prints the genesis (unix ms: genesis_time_unix_ms on node <= 0.3.x, genesis_time
+# converted from RFC 3339 on node >= 0.4.0) of the chain the installed
 # logos-blockchain-node joins, read from the node's own API with a throwaway
 # config in a temp dir. Needs no peers and takes about a second. The entrypoint
 # runs it before starting the node, natively: under QEMU (cross-arch image
@@ -30,10 +31,20 @@ fi
 logos-blockchain-node "$dir/user_config.yaml" >"$dir/node.log" 2>&1 &
 pid=$!
 while [ "$(date +%s)" -lt "$DEADLINE" ]; do
-  # One integer of at least 10 digits, followed by the end of the JSON value.
-  genesis="$(curl -sf -m1 http://127.0.0.1:8080/time/info 2>/dev/null \
+  ti="$(curl -sf -m1 http://127.0.0.1:8080/time/info 2>/dev/null || true)"
+  # Node <= 0.3.x: "genesis_time_unix_ms": one integer of at least 10 digits.
+  genesis="$(printf '%s' "$ti" \
     | sed -n 's/.*"genesis_time_unix_ms"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\)[[:space:]]*[,}].*/\1/p' \
     | head -n 1 || true)"
+  # Node >= 0.4.0: "genesis_time" is RFC 3339 ("2026-10-09T14:30:00Z"). Convert it to
+  # the same milliseconds, so a .chain-genesis written by 0.3.x still matches.
+  if [ -z "$genesis" ]; then
+    iso="$(printf '%s' "$ti" \
+      | sed -n 's/.*"genesis_time"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1 || true)"
+    if [ -n "$iso" ] && s="$(date -u -d "$iso" +%s 2>/dev/null)"; then
+      genesis="${s}000"
+    fi
+  fi
   if [ "${#genesis}" -ge 10 ]; then
     echo "$genesis"
     exit 0
@@ -43,6 +54,6 @@ while [ "$(date +%s)" -lt "$DEADLINE" ]; do
   fi
   sleep 1
 done
-echo "chain-genesis: could not read genesis_time_unix_ms from the node:" >&2
+echo "chain-genesis: could not read the genesis from /time/info:" >&2
 tail -20 "$dir/node.log" >&2
 exit 1
