@@ -1,6 +1,6 @@
 # logos-blockchain-node — DAppNode package (community, unofficial)
 
-A one-click [DAppNode](https://dappnode.io) package that runs a **Logos 0.3.7
+A one-click [DAppNode](https://dappnode.io) package that runs a **Logos 0.4.2
 blockchain testnet node**, headless.
 
 > **Community-maintained, UNOFFICIAL — not an official Logos release.** For an
@@ -10,7 +10,7 @@ blockchain testnet node**, headless.
 ## What it does
 
 On first run the container:
-- generates a fresh 0.3.4 config + keys (`init-config`), with **`bootstrap.ibd.peers` filled** so it syncs cleanly;
+- generates a fresh config + keys (`init-config`), with **`bootstrap.ibd.peers` filled** so it syncs cleanly;
 - **caps PoW mining to 1 thread** so it never pegs the host;
 - binds the node HTTP API to `0.0.0.0:8080` so it can be monitored;
 - persists chain state / keystore to a named volume (restart-safe);
@@ -21,7 +21,10 @@ node releases start a new chain. On each start the entrypoint reads the genesis
 of the chain the node binary joins (`chain-genesis.sh`) and compares it with the
 genesis the volume was created on (`/data/.chain-genesis`). A release on the same
 chain keeps config, keys and chain data. A new genesis moves them to
-`/data/oldchain-<previous genesis>/` and starts fresh. A config the new node
+`/data/oldchain-<previous genesis>/` and starts fresh. Node 0.4 continues the
+Oct 9 chain as era 1 (same genesis), so a 0.3.x volume is kept and the node
+migrates its config on load; `chain-genesis.sh` reads both the 0.3
+(`genesis_time_unix_ms`) and 0.4 (`genesis_time`, RFC 3339) `/time/info`. A config the new node
 release can't parse (0.3.2 and later reject 0.3.1's) is kept as
 `user_config.yaml.<time>.bak` and regenerated with the same keystore. Upgrade
 paths are tested by `tests/entrypoint-upgrade.sh <image>`.

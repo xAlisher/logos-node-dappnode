@@ -6,7 +6,7 @@
 # /api to the node service on the package's internal docker network (node:8080).
 
 FROM node:22-alpine AS build
-ARG WEBUI_REF=e4c4f3a3beb537de7ddf152db6995e39fa93a385
+ARG WEBUI_REF=c9a8950943719b8e169fd6726b600484217e4dfb
 RUN apk add --no-cache git
 WORKDIR /app
 RUN git clone https://github.com/xAlisher/logos-node-webui.git . \

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prints the genesis (genesis_time_unix_ms) of the chain the installed
+# Prints the genesis (unix ms) of the chain the installed
 # logos-blockchain-node joins, read from the node's own API with a throwaway
 # config in a temp dir. Needs no peers and takes about a second. The entrypoint
 # runs it before starting the node, natively: under QEMU (cross-arch image
@@ -30,10 +30,22 @@ fi
 logos-blockchain-node "$dir/user_config.yaml" >"$dir/node.log" 2>&1 &
 pid=$!
 while [ "$(date +%s)" -lt "$DEADLINE" ]; do
-  # One integer of at least 10 digits, followed by the end of the JSON value.
-  genesis="$(curl -sf -m1 http://127.0.0.1:8080/time/info 2>/dev/null \
+  info="$(curl -sf -m1 http://127.0.0.1:8080/time/info 2>/dev/null || true)"
+  # Node 0.3.x: "genesis_time_unix_ms": <integer of at least 10 digits>.
+  genesis="$(printf '%s' "$info" \
     | sed -n 's/.*"genesis_time_unix_ms"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\)[[:space:]]*[,}].*/\1/p' \
     | head -n 1 || true)"
+  # Node 0.4.x: "genesis_time": "<RFC 3339, UTC>"; printed in ms like 0.3.x, so
+  # markers written by earlier package versions still match.
+  if [ -z "$genesis" ]; then
+    iso="$(printf '%s' "$info" \
+      | sed -n 's/.*"genesis_time"[[:space:]]*:[[:space:]]*"\([0-9T:.Z+-]*\)".*/\1/p' \
+      | head -n 1 || true)"
+    if [ -n "$iso" ]; then
+      secs="$(date -u -d "$iso" +%s 2>/dev/null || true)"
+      case "$secs" in ''|*[!0-9]*) ;; *) genesis="${secs}000" ;; esac
+    fi
+  fi
   if [ "${#genesis}" -ge 10 ]; then
     echo "$genesis"
     exit 0
@@ -43,6 +55,6 @@ while [ "$(date +%s)" -lt "$DEADLINE" ]; do
   fi
   sleep 1
 done
-echo "chain-genesis: could not read genesis_time_unix_ms from the node:" >&2
+echo "chain-genesis: could not read the genesis time from the node:" >&2
 tail -20 "$dir/node.log" >&2
 exit 1
