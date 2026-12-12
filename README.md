@@ -100,7 +100,7 @@ own compose stack run with plain Docker, outside DAppNode.
 
 ## Install
 
-- **GitHub release:** [v0.1.18](https://github.com/xAlisher/logos-node-dappnode/releases/tag/v0.1.18)
+- **GitHub release:** [v0.2.3](https://github.com/xAlisher/logos-node-dappnode/releases/tag/v0.2.3)
   ships the built package bundles for **`linux/amd64` and `linux/arm64`**.
 - **On a DAppNode:** DAppStore → *Install from URL* → paste the release
   `/ipfs/Qm…` hash (or, once registered, find it in the **Public** DAppStore).
