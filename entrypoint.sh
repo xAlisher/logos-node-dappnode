@@ -109,20 +109,10 @@ sed -i 's|listen_address: 127.0.0.1:8080|listen_address: 0.0.0.0:8080|' "$CFG"
 echo "[logos-node] mining max_threads=${MINING_MAX_THREADS}, API ${HTTP_HOST:-from config} (hosts: ${HTTP_ALLOWED_HOST:-ip/localhost}), log=${LOG_LEVEL}"
 
 # Once Online, enable PoW mining + auto-claim — unless the wizard disabled mining.
+# start-mining.sh waits for Online with no deadline and retries until the node
+# reports both on (node 0.4 drops requests sent before its PoW service is ready).
 if [ "${MINING_ENABLED}" = "true" ]; then
-(
-  until curl -sf -m3 http://127.0.0.1:8080/cryptarchia/info >/dev/null 2>&1; do sleep 5; done
-  i=0
-  while [ "$i" -lt 180 ]; do
-    if curl -s -m3 http://127.0.0.1:8080/cryptarchia/info 2>/dev/null | grep -q '"state":"Online"'; then
-      break
-    fi
-    i=$((i + 1)); sleep 10
-  done
-  curl -s -X PUT -m5 http://127.0.0.1:8080/pow/mining/start     >/dev/null 2>&1 || true
-  curl -s -X PUT -m5 http://127.0.0.1:8080/pow/auto-claim/start >/dev/null 2>&1 || true
-  echo "[logos-node] PoW mining + auto-claim requested"
-) &
+  /usr/local/bin/start-mining.sh &
 else
   echo "[logos-node] mining disabled (MINING_ENABLED=false)"
 fi

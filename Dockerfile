@@ -28,7 +28,8 @@ RUN set -eux; \
 # entrypoint compares it with the genesis a data volume was created on.
 COPY chain-genesis.sh /usr/local/bin/chain-genesis.sh
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/chain-genesis.sh /usr/local/bin/entrypoint.sh
+COPY start-mining.sh /usr/local/bin/start-mining.sh
+RUN chmod +x /usr/local/bin/chain-genesis.sh /usr/local/bin/entrypoint.sh /usr/local/bin/start-mining.sh
 
 WORKDIR /data
 # swarm (udp/3000) and blend (udp/3400)

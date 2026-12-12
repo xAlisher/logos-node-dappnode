@@ -60,3 +60,6 @@ jobs:
 
       - name: Run upgrade tests
         run: tests/entrypoint-upgrade.sh "$(docker compose config --images | grep '^node\.')"
+
+      - name: Run mining-start tests
+        run: tests/start-mining.sh "$(docker compose config --images | grep '^node\.')"
