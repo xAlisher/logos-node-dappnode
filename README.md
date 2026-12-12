@@ -1,6 +1,6 @@
 # logos-blockchain-node — DAppNode package (community, unofficial)
 
-A one-click [DAppNode](https://dappnode.io) package that runs a **Logos 0.3.7
+A one-click [DAppNode](https://dappnode.io) package that runs a **Logos 0.4.2
 blockchain testnet node**, headless.
 
 > **Community-maintained, UNOFFICIAL — not an official Logos release.** For an
@@ -10,7 +10,7 @@ blockchain testnet node**, headless.
 ## What it does
 
 On first run the container:
-- generates a fresh 0.3.4 config + keys (`init-config`), with **`bootstrap.ibd.peers` filled** so it syncs cleanly;
+- generates a fresh config + keys (`init-config`), with **`bootstrap.ibd.peers` filled** so it syncs cleanly;
 - **caps PoW mining to 1 thread** so it never pegs the host;
 - binds the node HTTP API to `0.0.0.0:8080` so it can be monitored;
 - persists chain state / keystore to a named volume (restart-safe);
@@ -21,7 +21,10 @@ node releases start a new chain. On each start the entrypoint reads the genesis
 of the chain the node binary joins (`chain-genesis.sh`) and compares it with the
 genesis the volume was created on (`/data/.chain-genesis`). A release on the same
 chain keeps config, keys and chain data. A new genesis moves them to
-`/data/oldchain-<previous genesis>/` and starts fresh. A config the new node
+`/data/oldchain-<previous genesis>/` and starts fresh. Node 0.4 continues the
+Oct 9 chain as era 1 (same genesis), so a 0.3.x volume is kept and the node
+migrates its config on load; `chain-genesis.sh` reads both the 0.3
+(`genesis_time_unix_ms`) and 0.4 (`genesis_time`, RFC 3339) `/time/info`. A config the new node
 release can't parse (0.3.2 and later reject 0.3.1's) is kept as
 `user_config.yaml.<time>.bak` and regenerated with the same keystore. Upgrade
 paths are tested by `tests/entrypoint-upgrade.sh <image>`.
@@ -65,9 +68,39 @@ network (`node:8080`), including the two SSE streams. The package manifest wires
 button in the DAppNode installer opens the dashboard. Feature/action parity with
 the official app is gated by a 225-entry checklist in the UI repo.
 
+## Tested in this release (0.2.3, node 0.4.2)
+
+What was checked before release, and what wasn't. "Docker" means the package's
+own compose stack run with plain Docker, outside DAppNode.
+
+| Area | What | How | Status |
+|---|---|---|---|
+| Node image | Builds for amd64 and arm64 | CI `build` (`dappnodesdk build`) | ✅ Tested |
+| Node image | Reads the chain genesis from node 0.4.2 | `chain-genesis.sh` in the image → 1791556200000 | ✅ Tested |
+| Upgrade | Same chain kept, new chain moved aside, interrupted migration, bad config regenerated | `tests/entrypoint-upgrade.sh`, amd64 + arm64 | ✅ Tested |
+| Upgrade | A real 0.3.7 volume starts on 0.4.2, same keystore and config | Docker | ✅ Tested |
+| Sync | Fresh sync from the bootstrap peers | Docker | ✅ Tested |
+| Sync | Reaches Online | Docker (fresh sync: 83 min of bootstrap; restart with data: 10 s) | ✅ Tested |
+| Mining | Mining + auto-claim start once Online, with no deadline and retries | `tests/start-mining.sh` (mock node) + Docker: on 10 s after Online, rewards accruing | ✅ Tested |
+| Mining | Thread cap from the wizard value | Upgrade tests (config edit only) | ✅ Tested |
+| Web UI | Unit tests incl. node 0.4's `/time/info` | logos-node-webui `vitest`, 416/416 | ✅ Tested |
+| Web UI | Renders the live node (status, epoch, peers, height) | Headless browser, Docker | ✅ Tested |
+| Web UI | Proxy refuses cross-origin calls | `curl` with a foreign Origin → 403 | ✅ Tested |
+| Web UI | Rewards, Explorer, Wallet, Mining tabs | Not clicked through | ❌ Not tested |
+| Monitoring | Exporter: up, height, peers | `/metrics`, Docker | ✅ Tested |
+| Monitoring | Exporter: mining, auto-claim | `/metrics`, Docker | ✅ Tested |
+| DAppNode | Install / update from the admin UI | Needs a real DAppNode | ❌ Not tested |
+| DAppNode | Setup wizard fields fill in and reach the container | Needs a real DAppNode | ❌ Not tested |
+| DAppNode | "UI" button opens the dashboard | Needs a real DAppNode | ❌ Not tested |
+| DAppNode | DMS: Prometheus target UP, Grafana panels show data | Needs a real DAppNode | ❌ Not tested |
+| DAppNode | Backup / restore of keystore and config | Needs a real DAppNode | ❌ Not tested |
+| Network | Inbound UDP 3000/3400 (Blend reachability) | Host ports off in the local test | ❌ Not tested |
+| arm64 | Runs on real ARM hardware | Only upgrade tests with a stub node | ❌ Not tested |
+| Publish | IPFS + on-chain (APM) | Not done yet | ❌ Not tested |
+
 ## Install
 
-- **GitHub release:** [v0.1.18](https://github.com/xAlisher/logos-node-dappnode/releases/tag/v0.1.18)
+- **GitHub release:** [v0.2.3](https://github.com/xAlisher/logos-node-dappnode/releases/tag/v0.2.3)
   ships the built package bundles for **`linux/amd64` and `linux/arm64`**.
 - **On a DAppNode:** DAppStore → *Install from URL* → paste the release
   `/ipfs/Qm…` hash (or, once registered, find it in the **Public** DAppStore).

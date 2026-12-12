@@ -4,7 +4,7 @@ FROM debian:stable-slim
 # auto-populates it per --platform, and a literal default (=amd64) would SHADOW that
 # auto-value, silently baking the x86_64 binary into the arm64 image. For plain
 # (non-buildx) builds where it's empty, we fall back to amd64 in the RUN below.
-ARG NODE_VERSION=0.3.7
+ARG NODE_VERSION=0.4.2
 ARG TARGETARCH
 
 RUN apt-get update \
@@ -28,7 +28,8 @@ RUN set -eux; \
 # entrypoint compares it with the genesis a data volume was created on.
 COPY chain-genesis.sh /usr/local/bin/chain-genesis.sh
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/chain-genesis.sh /usr/local/bin/entrypoint.sh
+COPY start-mining.sh /usr/local/bin/start-mining.sh
+RUN chmod +x /usr/local/bin/chain-genesis.sh /usr/local/bin/entrypoint.sh /usr/local/bin/start-mining.sh
 
 WORKDIR /data
 # swarm (udp/3000) and blend (udp/3400)
