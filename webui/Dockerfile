@@ -8,7 +8,7 @@
 # The bundle is static HTML/JS, so build it natively on the build host: under
 # QEMU (arm64 builds on an x86 runner) npm crashes with SIGILL (exit 132).
 FROM --platform=$BUILDPLATFORM node:22-alpine AS build
-ARG WEBUI_REF=c9a8950943719b8e169fd6726b600484217e4dfb
+ARG WEBUI_REF=ed7487f36a08e7b170dcaeeb45de8700c82a1e80
 RUN apk add --no-cache git
 WORKDIR /app
 RUN git clone https://github.com/xAlisher/logos-node-webui.git . \
