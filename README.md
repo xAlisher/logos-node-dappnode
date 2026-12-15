@@ -68,7 +68,10 @@ network (`node:8080`), including the two SSE streams. The package manifest wires
 button in the DAppNode installer opens the dashboard. Feature/action parity with
 the official app is gated by a 225-entry checklist in the UI repo.
 
-## Tested in this release (0.2.3, node 0.4.2)
+## Tested in this release (0.2.4, node 0.4.2)
+
+0.2.4 changes only the web UI (amounts show TestToken, logos-node-webui#18);
+the rest of the table carries over from 0.2.3.
 
 What was checked before release, and what wasn't. "Docker" means the package's
 own compose stack run with plain Docker, outside DAppNode.
@@ -85,6 +88,7 @@ own compose stack run with plain Docker, outside DAppNode.
 | Mining | Thread cap from the wizard value | Upgrade tests (config edit only) | ✅ Tested |
 | Web UI | Unit tests incl. node 0.4's `/time/info` | logos-node-webui `vitest`, 416/416 | ✅ Tested |
 | Web UI | Renders the live node (status, epoch, peers, height) | Headless browser, Docker | ✅ Tested |
+| Web UI | Amounts show TestToken, no LGO left in the built bundle | `grep` of the bundle in the release image, amd64 + arm64 | ✅ Tested |
 | Web UI | Proxy refuses cross-origin calls | `curl` with a foreign Origin → 403 | ✅ Tested |
 | Web UI | Rewards, Explorer, Wallet, Mining tabs | Not clicked through | ❌ Not tested |
 | Monitoring | Exporter: up, height, peers | `/metrics`, Docker | ✅ Tested |
@@ -100,7 +104,7 @@ own compose stack run with plain Docker, outside DAppNode.
 
 ## Install
 
-- **GitHub release:** [v0.2.3](https://github.com/xAlisher/logos-node-dappnode/releases/tag/v0.2.3)
+- **GitHub release:** [v0.2.4](https://github.com/xAlisher/logos-node-dappnode/releases/tag/v0.2.4)
   ships the built package bundles for **`linux/amd64` and `linux/arm64`**.
 - **On a DAppNode:** DAppStore → *Install from URL* → paste the release
   `/ipfs/Qm…` hash (or, once registered, find it in the **Public** DAppStore).
